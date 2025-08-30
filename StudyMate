@@ -1,0 +1,51 @@
+import os
+import PyPDF2
+import openai
+
+# Set your OpenAI API key here or set environment variable OPENAI_API_KEY
+openai.api_key = os.getenv('OPENAI_API_KEY') or 'your-api-key-here'
+
+def extract_text_from_pdf(pdf_path):
+    text = ""
+    try:
+        with open(pdf_path, 'rb') as file:
+            reader = PyPDF2.PdfReader(file)
+            for page in reader.pages:
+                page_text = page.extract_text()
+                if page_text:
+                    text += page_text + "\n"
+        if not text:
+            print("Warning: No text found in PDF.")
+        return text
+    except FileNotFoundError:
+        print(f"Error: File '{pdf_path}' not found.")
+        return ""
+    except Exception as e:
+        print(f"Error reading PDF: {e}")
+        return ""
+
+def ask_question(pdf_text, question):
+    if not pdf_text:
+        return "No PDF text available to answer the question."
+
+    prompt = (
+        "You are a helpful assistant. Use the following PDF content to answer the question.\n\n"
+        f"PDF Content:\n{pdf_text}\n\nQuestion: {question}\nAnswer:"
+    )
+
+    try:
+        response = openai.Completion.create(
+            engine="text-davinci-003",  # or "gpt-4" if you have access
+            prompt=prompt,
+            max_tokens=300,
+            temperature=0.2,
+            n=1,
+            stop=None,
+        )
+        answer = response.choices[0].text.strip()
+        return answer
+    except Exception as e:
+        return f"Error with OpenAI API: {e}"
+
+if __name__ == "__main__":
+    pdf_file = "sample.pdf"  # Change this to_
